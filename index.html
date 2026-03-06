@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UD7: Archivo, Protección de Datos y Firma Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            900: '#0c4a6e',
+                        },
+                        accent: {
+                            500: '#8b5cf6', // Violet
+                            600: '#7c3aed',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'slide-up': 'slideUp 0.5s ease-out',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        /* Glassmorphism Utilities */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Card Hover Effects */
+        .hover-card {
+            transition: all 0.3s ease;
+        }
+        .hover-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Section Transitions */
+        .section-content {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .section-content.active {
+            display: block;
+        }
+
+        /* Interactive List Items */
+        .interactive-item {
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 4px solid transparent;
+        }
+        .interactive-item:hover, .interactive-item.active {
+            background-color: #f0f9ff;
+            border-left-color: #0ea5e9;
+            padding-left: 1rem;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-200 selection:text-brand-900">
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 glass-dark text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <i class="fa-brands fa-github text-3xl text-brand-500"></i>
+                    <span class="font-bold text-xl tracking-tight">UD7<span class="text-brand-400">.Docs</span></span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <button onclick="navigateTo('home')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-white/10 transition-colors text-white bg-white/20">Inicio</button>
+                        <button onclick="navigateTo('archivo')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-white/10 transition-colors text-gray-300">El Archivo</button>
+                        <button onclick="navigateTo('lopd')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-white/10 transition-colors text-gray-300">LOPD-GDD</button>
+                        <button onclick="navigateTo('aepd')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-white/10 transition-colors text-gray-300">AEPD</button>
+                        <button onclick="navigateTo('firma')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-white/10 transition-colors text-gray-300">Firma Digital</button>
+                        <button onclick="navigateTo('recursos')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-white/10 transition-colors text-gray-300">Recursos</button>
+                    </div>
+                </div>
+                <!-- Mobile menu button -->
+                <div class="-mr-2 flex md:hidden">
+                    <button onclick="toggleMobileMenu()" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-700 focus:outline-none">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-slate-900 border-t border-slate-700">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <button onclick="navigateTo('home')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-white hover:bg-slate-700">Inicio</button>
+                <button onclick="navigateTo('archivo')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-slate-700">El Archivo</button>
+                <button onclick="navigateTo('lopd')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-slate-700">LOPD-GDD</button>
+                <button onclick="navigateTo('aepd')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-slate-700">AEPD</button>
+                <button onclick="navigateTo('firma')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-slate-700">Firma Digital</button>
+                <button onclick="navigateTo('recursos')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-slate-700">Recursos</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="pt-20 pb-12 min-h-screen relative overflow-hidden">
+        
+        <!-- Decorative Background Elements -->
+        <div class="absolute top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+            <div class="absolute top-[-10%] right-[-5%] w-96 h-96 bg-brand-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse-slow"></div>
+            <div class="absolute bottom-[-10%] left-[-5%] w-96 h-96 bg-accent-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse-slow" style="animation-delay: 1s;"></div>
+        </div>
+
+        <!-- SECTION: HOME -->
+        <section id="home" class="section-content active max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center py-20 lg:py-32">
+                <h1 class="text-5xl md:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-accent-600 mb-6 animate-slide-up">
+                    Gestión Documental<br>y Protección de Datos
+                </h1>
+                <p class="mt-4 max-w-2xl mx-auto text-xl text-slate-600 animate-slide-up" style="animation-delay: 0.1s;">
+                    Unidad Didáctica 7: Archivo, Protección de Datos y Firma Digital. 
+                    <br>Explora el ciclo de vida de la documentación y la seguridad de la información.
+                </p>
+                <div class="mt-10 flex justify-center gap-4 animate-slide-up" style="animation-delay: 0.2s;">
+                    <button onclick="navigateTo('archivo')" class="px-8 py-4 bg-brand-600 text-white rounded-full font-semibold shadow-lg hover:bg-brand-700 hover:shadow-brand-500/30 transition-all transform hover:-translate-y-1 flex items-center gap-2">
+                        <i class="fa-solid fa-folder-open"></i> Empezar Unidad
+                    </button>
+                    <button onclick="navigateTo('recursos')" class="px-8 py-4 bg-white text-brand-600 border border-brand-200 rounded-full font-semibold shadow-lg hover:bg-brand-50 transition-all transform hover:-translate-y-1 flex items-center gap-2">
+                        <i class="fa-solid fa-video"></i> Ver Videos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Feature Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
+                <div class="glass p-8 rounded-2xl hover-card cursor-pointer" onclick="navigateTo('archivo')">
+                    <div class="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600 mb-4 text-2xl">
+                        <i class="fa-solid fa-box-archive"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">El Archivo</h3>
+                    <p class="text-slate-600">Concepto, utilidad y ciclo de vida de la documentación empresarial.</p>
+                </div>
+                <div class="glass p-8 rounded-2xl hover-card cursor-pointer" onclick="navigateTo('lopd')">
+                    <div class="w-14 h-14 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600 mb-4 text-2xl">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">LOPD-GDD</h3>
+                    <p class="text-slate-600">Protección de datos, derechos ARCO+ y adaptación empresarial.</p>
+                </div>
+                <div class="glass p-8 rounded-2xl hover-card cursor-pointer" onclick="navigateTo('firma')">
+                    <div class="w-14 h-14 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-600 mb-4 text-2xl">
+                        <i class="fa-solid fa-file-signature"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">Firma Digital</h3>
+                    <p class="text-slate-600">Certificados electrónicos, DNIe y gestión documental electrónica.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: EL ARCHIVO -->
+        <section id="archivo" class="section-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-10 border-b border-slate-200 pb-4">
+                <h2 class="text-3xl font-bold text-slate-800 flex items-center gap-3">
+                    <span class="bg-blue-100 text-blue-600 p-2 rounded-lg text-2xl"><i class="fa-solid fa-box-archive"></i></span>
+                    1. El Archivo: Concepto y Utilidad
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <!-- Left: Theory -->
+                <div class="space-y-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-info text-brand-500"></i> Definición
+                        </h3>
+                        <p class="text-slate-600 leading-relaxed">
+                            Conjunto <strong>ordenado</strong> de documentos producidos por una organización en el ejercicio de sus actividades, así como el <strong>espacio</strong> (físico o digital) destinado a su custodia.
+                        </p>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-bullseye text-red-500"></i> Finalidad
+                        </h3>
+                        <p class="text-slate-600 leading-relaxed">
+                            Garantizar que cualquier persona autorizada pueda <strong>localizar la información</strong> de manera rápida y sencilla.
+                        </p>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-800 mb-3">Sistemas de Organización</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm font-medium"><i class="fa-solid fa-arrow-down-a-z mr-1"></i> Alfabético</span>
+                            <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm font-medium"><i class="fa-solid fa-arrow-down-1-9 mr-1"></i> Numérico</span>
+                            <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm font-medium"><i class="fa-solid fa-calendar-days mr-1"></i> Cronológico</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-blue-50 p-6 rounded-xl border border-blue-100">
+                        <h4 class="font-bold text-blue-800 mb-2"><i class="fa-solid fa-clock mr-2"></i>Plazos de Conservación Clave</h4>
+                        <ul class="space-y-2 text-sm text-blue-900">
+                            <li class="flex justify-between items-center bg-white p-2 rounded shadow-sm">
+                                <span>Documentación Fiscal (Hacienda)</span>
+                                <span class="font-bold bg-blue-100 px-2 py-1 rounded">4 Años</span>
+                            </li>
+                            <li class="flex justify-between items-center bg-white p-2 rounded shadow-sm">
+                                <span>Documentos Mercantiles</span>
+                                <span class="font-bold bg-blue-100 px-2 py-1 rounded">6 Años</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Right: Interactive Lifecycle -->
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden flex flex-col">
+                    <div class="p-6 bg-slate-800 text-white">
+                        <h3 class="text-xl font-bold"><i class="fa-solid fa-rotate mr-2"></i>Ciclo de Vida del Documento</h3>
+                        <p class="text-slate-400 text-sm mt-1">Ejemplo: Empresa de Reformas y Construcción</p>
+                    </div>
+                    
+                    <div class="p-6 flex-grow flex flex-col gap-4">
+                        <!-- Interactive Tabs -->
+                        <div class="flex space-x-2 mb-4">
+                            <button onclick="showLifecycle('activo')" id="btn-activo" class="flex-1 py-2 text-sm font-bold rounded-lg bg-green-100 text-green-700 border-2 border-green-500 transition-all">Activo</button>
+                            <button onclick="showLifecycle('semiactivo')" id="btn-semiactivo" class="flex-1 py-2 text-sm font-bold rounded-lg bg-slate-100 text-slate-500 border-2 border-transparent hover:bg-yellow-50 hover:text-yellow-600 transition-all">Semiactivo</button>
+                            <button onclick="showLifecycle('inactivo')" id="btn-inactivo" class="flex-1 py-2 text-sm font-bold rounded-lg bg-slate-100 text-slate-500 border-2 border-transparent hover:bg-red-50 hover:text-red-600 transition-all">Inactivo</button>
+                        </div>
+
+                        <!-- Content Area -->
+                        <div id="lifecycle-content" class="flex-grow bg-slate-50 rounded-xl p-6 border border-slate-200 relative overflow-hidden">
+                            <!-- Dynamic Content Injected via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: LOPD-GDD -->
+        <section id="lopd" class="section-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-10 border-b border-slate-200 pb-4">
+                <h2 class="text-3xl font-bold text-slate-800 flex items-center gap-3">
+                    <span class="bg-purple-100 text-purple-600 p-2 rounded-lg text-2xl"><i class="fa-solid fa-shield-halved"></i></span>
+                    2. Protección de Datos (LOPD-GDD)
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Left Column: Principles & Rights -->
+                <div class="lg:col-span-2 space-y-8">
+                    
+                    <!-- Principles Card -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-xl font-bold text-slate-800 mb-4 border-l-4 border-purple-500 pl-3">Principios del Tratamiento</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="p-4 bg-purple-50 rounded-lg text-center hover:bg-purple-100 transition-colors">
+                                <i class="fa-solid fa-eye text-2xl text-purple-600 mb-2"></i>
+                                <h4 class="font-bold text-slate-800">Transparencia</h4>
+                                <p class="text-xs text-slate-600 mt-1">Informar al usuario sobre el uso de sus datos.</p>
+                            </div>
+                            <div class="p-4 bg-purple-50 rounded-lg text-center hover:bg-purple-100 transition-colors">
+                                <i class="fa-solid fa-lock text-2xl text-purple-600 mb-2"></i>
+                                <h4 class="font-bold text-slate-800">Seguridad</h4>
+                                <p class="text-xs text-slate-600 mt-1">Medidas técnicas contra accesos no autorizados.</p>
+                            </div>
+                            <div class="p-4 bg-purple-50 rounded-lg text-center hover:bg-purple-100 transition-colors">
+                                <i class="fa-solid fa-filter text-2xl text-purple-600 mb-2"></i>
+                                <h4 class="font-bold text-slate-800">Minimización</h4>
+                                <p class="text-xs text-slate-600 mt-1">Solo datos estrictamente necesarios.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ARCO+ Interactive Widget -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="p-6 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                            <h3 class="text-xl font-bold text-slate-800">Derechos del Interesado (ARCO+)</h3>
+                            <span class="text-xs font-bold bg-purple-100 text-purple-700 px-2 py-1 rounded">Interactivo</span>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex flex-wrap gap-2 mb-6" id="arco-tabs">
+                                <button onclick="showArco('acceso')" class="arco-btn px-4 py-2 rounded-full text-sm font-bold bg-purple-600 text-white shadow-md transition-all">Acceso</button>
+                                <button onclick="showArco('rectificacion')" class="arco-btn px-4 py-2 rounded-full text-sm font-bold bg-slate-200 text-slate-600 hover:bg-slate-300 transition-all">Rectificación</button>
+                                <button onclick="showArco('supresion')" class="arco-btn px-4 py-2 rounded-full text-sm font-bold bg-slate-200 text-slate-600 hover:bg-slate-300 transition-all">Supresión (Olvido)</button>
+                                <button onclick="showArco('oposicion')" class="arco-btn px-4 py-2 rounded-full text-sm font-bold bg-slate-200 text-slate-600 hover:bg-slate-300 transition-all">Oposición</button>
+                            </div>
+                            <div id="arco-content" class="bg-slate-50 p-6 rounded-xl border border-slate-200 min-h-[150px] flex items-center">
+                                <!-- Content injected via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Practical Example -->
+                <div class="lg:col-span-1">
+                    <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl shadow-lg p-6 text-white sticky top-24">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                                <i class="fa-solid fa-user-shield"></i>
+                            </div>
+                            <h3 class="font-bold text-lg">Caso Práctico: Juan</h3>
+                        </div>
+                        <div class="space-y-4 text-sm text-slate-300">
+                            <p><strong class="text-white">Situación:</strong> Juan recibe un SMS publicitario de una clínica dental a la que <strong>nunca</strong> ha ido.</p>
+                            
+                            <div class="bg-white/10 p-3 rounded border-l-2 border-purple-400">
+                                <p class="italic">"¿De dónde habéis sacado mi número y para qué lo estáis usando?"</p>
+                                <p class="text-xs text-purple-300 mt-1 text-right">→ Derecho de Acceso</p>
+                            </div>
+
+                            <div class="bg-white/10 p-3 rounded border-l-2 border-red-400">
+                                <p class="italic">"No quiero que tengáis mis datos, borradlos inmediatamente."</p>
+                                <p class="text-xs text-red-300 mt-1 text-right">→ Derecho de Supresión</p>
+                            </div>
+                            
+                            <div class="mt-6 pt-4 border-t border-white/10">
+                                <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">Analogía</p>
+                                <p class="italic text-slate-400">"Es la <span class="text-white font-bold">valla digital</span> de tu propiedad privada; tú decides quién entra."</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: AEPD -->
+        <section id="aepd" class="section-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-10 border-b border-slate-200 pb-4">
+                <h2 class="text-3xl font-bold text-slate-800 flex items-center gap-3">
+                    <span class="bg-indigo-100 text-indigo-600 p-2 rounded-lg text-2xl"><i class="fa-solid fa-building-columns"></i></span>
+                    3. La Agencia Española de Protección de Datos (AEPD)
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">Funciones Principales</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-magnifying-glass text-indigo-500 mt-1"></i>
+                            <div>
+                                <strong class="block text-slate-800">Control e Inspección</strong>
+                                <span class="text-sm text-slate-600">Auditorías para verificar el cumplimiento de la ley.</span>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-book-open text-indigo-500 mt-1"></i>
+                            <div>
+                                <strong class="block text-slate-800">Asesoramiento</strong>
+                                <span class="text-sm text-slate-600">Publica guías y herramientas como <em>FACILITA_RGPD</em>.</span>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-gavel text-indigo-500 mt-1"></i>
+                            <div>
+                                <strong class="block text-slate-800">Resolución y Sanción</strong>
+                                <span class="text-sm text-slate-600">Atiende reclamaciones y tiene poder sancionador.</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="bg-indigo-900 text-white p-8 rounded-2xl shadow-lg relative overflow-hidden">
+                    <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-white opacity-10 rounded-full blur-xl"></div>
+                    <h3 class="text-xl font-bold mb-4">Niveles de Sanción</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center bg-white/10 p-3 rounded-lg backdrop-blur-sm">
+                            <span>Leves (Infracciones formales)</span>
+                            <span class="font-mono text-yellow-300">Hasta €60k</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-white/10 p-3 rounded-lg backdrop-blur-sm">
+                            <span>Graves (Incumplimiento derechos)</span>
+                            <span class="font-mono text-orange-300">Hasta €300k</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-white/20 p-3 rounded-lg border border-red-400/30">
+                            <span class="font-bold">Muy Graves (Tratamientos ilícitos)</span>
+                            <span class="font-mono text-red-300 font-bold">Hasta €20M</span>
+                        </div>
+                    </div>
+                    <p class="mt-4 text-xs text-indigo-200 italic">
+                        "Actúa como el árbitro de un partido: no juega, pero silba las faltas."
+                    </p>
+                </div>
+            </div>
+
+            <!-- Adaptation Process Timeline -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+                <h3 class="text-2xl font-bold text-slate-800 mb-8 text-center">Proceso de Adaptación de la Empresa</h3>
+                <div class="relative">
+                    <!-- Line -->
+                    <div class="hidden md:block absolute top-1/2 left-0 w-full h-1 bg-slate-200 -translate-y-1/2 z-0"></div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 relative z-10">
+                        <!-- Step 1 -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
+                            <div class="w-10 h-10 bg-brand-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 font-bold">1</div>
+                            <h4 class="font-bold text-sm mb-1">Análisis</h4>
+                            <p class="text-xs text-slate-600">Identificar datos recogidos.</p>
+                        </div>
+                        <!-- Step 2 -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
+                            <div class="w-10 h-10 bg-brand-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 font-bold">2</div>
+                            <h4 class="font-bold text-sm mb-1">Registro (RAT)</h4>
+                            <p class="text-xs text-slate-600">Documentar tratamientos.</p>
+                        </div>
+                        <!-- Step 3 -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
+                            <div class="w-10 h-10 bg-brand-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 font-bold">3</div>
+                            <h4 class="font-bold text-sm mb-1">Análisis de Riesgos</h4>
+                            <p class="text-xs text-slate-600">Evaluar vulnerabilidades.</p>
+                        </div>
+                        <!-- Step 4 -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
+                            <div class="w-10 h-10 bg-brand-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 font-bold">4</div>
+                            <h4 class="font-bold text-sm mb-1">Manual Seguridad</h4>
+                            <p class="text-xs text-slate-600">Normas obligatorias.</p>
+                        </div>
+                        <!-- Step 5 -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
+                            <div class="w-10 h-10 bg-brand-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 font-bold">5</div>
+                            <h4 class="font-bold text-sm mb-1">Formación</h4>
+                            <p class="text-xs text-slate-600">Concienciar al personal.</p>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-center mt-6 text-sm text-slate-500 italic">"Es como pasar la ITV digital de la empresa."</p>
+            </div>
+        </section>
+
+        <!-- SECTION: FIRMA DIGITAL -->
+        <section id="firma" class="section-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-10 border-b border-slate-200 pb-4">
+                <h2 class="text-3xl font-bold text-slate-800 flex items-center gap-3">
+                    <span class="bg-emerald-100 text-emerald-600 p-2 rounded-lg text-2xl"><i class="fa-solid fa-file-signature"></i></span>
+                    5. Firma y Certificado Electrónico
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <div class="space-y-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-emerald-500">
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">Firma Electrónica</h3>
+                        <p class="text-slate-600 text-sm mb-3">Conjunto de datos en forma electrónica que permiten identificar al firmante.</p>
+                        <div class="bg-emerald-50 p-3 rounded text-xs text-emerald-800 font-semibold">
+                            <i class="fa-solid fa-check-circle mr-1"></i> Misma validez legal que la manuscrita si es <span class="underline">cualificada</span>.
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500">
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">Certificado Electrónico</h3>
+                        <p class="text-slate-600 text-sm">Documento digital emitido por una <strong>Autoridad de Certificación</strong> (ej. FNMT) que vincula datos de verificación con un firmante.</p>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-slate-600">
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">DNIe</h3>
+                        <p class="text-slate-600 text-sm">Herramienta más común en España para acreditar identidad y firmar digitalmente.</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800 rounded-2xl p-8 text-white relative overflow-hidden">
+                    <i class="fa-solid fa-fingerprint absolute -bottom-10 -right-10 text-9xl text-white opacity-5"></i>
+                    <h3 class="text-xl font-bold mb-6 relative z-10">Gestión del Documento Electrónico</h3>
+                    
+                    <div class="space-y-6 relative z-10">
+                        <div>
+                            <h4 class="font-bold text-emerald-400 mb-1">Política de Gestión (PGD-e)</h4>
+                            <p class="text-sm text-slate-300">Define directrices para la creación de documentos auténticos, fiables y disponibles.</p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-emerald-400 mb-1">Preservación Digital</h4>
+                            <p class="text-sm text-slate-300">Estrategias (migración, normalización) para garantizar accesibilidad a largo plazo.</p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-emerald-400 mb-1">Metadatos</h4>
+                            <p class="text-sm text-slate-300">Fundamentales para la recuperación, contexto y trazabilidad de expedientes.</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-slate-700 relative z-10">
+                        <p class="text-sm font-semibold mb-2">Utilidad Empresarial:</p>
+                        <ul class="text-sm text-slate-400 space-y-1 list-disc list-inside">
+                            <li>Gestiones telemáticas con la Administración.</li>
+                            <li>Firma de contratos a distancia.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: RECURSOS -->
+        <section id="recursos" class="section-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-10 border-b border-slate-200 pb-4">
+                <h2 class="text-3xl font-bold text-slate-800 flex items-center gap-3">
+                    <span class="bg-rose-100 text-rose-600 p-2 rounded-lg text-2xl"><i class="fa-solid fa-link"></i></span>
+                    Recursos y Videos Didácticos
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+                <!-- Links -->
+                <div class="lg:col-span-1 space-y-4">
+                    <h3 class="font-bold text-slate-700 uppercase tracking-wide text-sm">Enlaces Oficiales</h3>
+                    
+                    <a href="https://carpetaciudadana.gob.es/carpeta/clave.htm" target="_blank" class="block p-4 bg-white rounded-xl shadow-sm border border-slate-200 hover:border-brand-400 hover:shadow-md transition-all group">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                                    <i class="fa-solid fa-folder-user"></i>
+                                </div>
+                                <span class="font-semibold text-slate-700">Carpeta Ciudadana</span>
+                            </div>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-blue-500"></i>
+                        </div>
+                    </a>
+
+                    <a href="https://www.aepd.es" target="_blank" class="block p-4 bg-white rounded-xl shadow-sm border border-slate-200 hover:border-purple-400 hover:shadow-md transition-all group">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                </div>
+                                <span class="font-semibold text-slate-700">AEPD</span>
+                            </div>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-purple-500"></i>
+                        </div>
+                    </a>
+
+                    <a href="https://www.sede.fnmt.gob.es" target="_blank" class="block p-4 bg-white rounded-xl shadow-sm border border-slate-200 hover:border-emerald-400 hover:shadow-md transition-all group">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                                    <i class="fa-solid fa-id-card"></i>
+                                </div>
+                                <span class="font-semibold text-slate-700">Certificado Digital (FNMT)</span>
+                            </div>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-emerald-500"></i>
+                        </div>
+                    </a>
+
+                    <a href="https://valide.redsara.es/valide/" target="_blank" class="block p-4 bg-white rounded-xl shadow-sm border border-slate-200 hover:border-orange-400 hover:shadow-md transition-all group">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center group-hover:bg-orange-600 group-hover:text-white transition-colors">
+                                    <i class="fa-solid fa-check-double"></i>
+                                </div>
+                                <span class="font-semibold text-slate-700">Valide (Firma)</span>
+                            </div>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-orange-500"></i>
+                        </div>
+                    </a>
+                    
+                    <a href="https://www.aepd.es/guias-y-herramientas/herramientas/facilita-rgpd" target="_blank" class="block p-4 bg-white rounded-xl shadow-sm border border-slate-200 hover:border-indigo-400 hover:shadow-md transition-all group">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                </div>
+                                <span class="font-semibold text-slate-700">Facilita RGPD</span>
+                            </div>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-indigo-500"></i>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Videos -->
+                <div class="lg:col-span-2">
+                    <h3 class="font-bold text-slate-700 uppercase tracking-wide text-sm mb-4">Videos Educativos Seleccionados</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="video-grid">
+                        <!-- Videos injected via JS for cleaner HTML structure, but hardcoded below for robustness -->
+                        
+                        <!-- Video 1 -->
+                        <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-lg transition-all group">
+                            <div class="relative h-48 bg-slate-200">
+                                <iframe class="w-full h-full" src="https://www.youtube.com/embed/IEWbPR5SKgc" title="Técnicas de archivo" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                            </div>
+                            <div class="p-4">
+                                <h4 class="font-bold text-slate-800 text-sm mb-1 line-clamp-1">Técnicas de archivo y sistemas de clasificación</h4>
+                                <span class="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded">Archivo</span>
+                            </div>
+                        </div>
+
+                        <!-- Video 2 -->
+                        <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-lg transition-all group">
+                            <div class="relative h-48 bg-slate-200">
+                                <iframe class="w-full h-full" src="https://www.youtube.com/embed/IzGUkHY8zBs" title="Archivo Físico vs Digital" frameborder="0" allowfullscreen></iframe>
+                            </div>
+                            <div class="p-4">
+                                <h4 class="font-bold text-slate-800 text-sm mb-1 line-clamp-1">Ventajas y Desventajas: Archivo Físico vs Digital</h4>
+                                <span class="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded">Digitalización</span>
+                            </div>
+                        </div>
+
+                        <!-- Video 3 -->
+                        <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-lg transition-all group">
+                            <div class="relative h-48 bg-slate-200">
+                                <iframe class="w-full h-full" src="https://www.youtube.com/embed/3yh8tvEoW7c" title="Conceptos RGPD" frameborder="0" allowfullscreen></iframe>
+                            </div>
+                            <div class="p-4">
+                                <h4 class="font-bold text-slate-800 text-sm mb-1 line-clamp-1">10 Conceptos Básicos de la RGPD/GDPR</h4>
+                                <span class="text-xs text-slate-500 bg-purple-100 text-purple-700 px-2 py-1 rounded">LOPD</span>
+                            </div>
+                        </div>
+
+                        <!-- Video 4 -->
+                        <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-lg transition-all group">
+                            <div class="relative h-48 bg-slate-200">
+                                <iframe class="w-full h-full" src="https://www.youtube.com/embed/ZyaJj4nqhLo" title="Conceptos LOPD" frameborder="0" allowfullscreen></iframe>
+                            </div>
+                            <div class="p-4">
+                                <h4 class="font-bold text-slate-800 text-sm mb-1 line-clamp-1">Conceptos Básicos LOPD</h4>
+                                <span class="text-xs text-slate-500 bg-purple-100 text-purple-700 px-2 py-1 rounded">LOPD</span>
+                            </div>
+                        </div>
+
+                         <!-- Video 5 -->
+                         <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-lg transition-all group">
+                            <div class="relative h-48 bg-slate-200">
+                                <iframe class="w-full h-full" src="https://www.youtube.com/embed/YACFQaalusI" title="Cumplir RGPD 2025" frameborder="0" allowfullscreen></iframe>
+                            </div>
+                            <div class="p-4">
+                                <h4 class="font-bold text-slate-800 text-sm mb-1 line-clamp-1">Guía Completa para Cumplir el RGPD en 2025</h4>
+                                <span class="text-xs text-slate-500 bg-purple-100 text-purple-700 px-2 py-1 rounded">AEPD</span>
+                            </div>
+                        </div>
+
+                        <!-- Video 6 -->
+                        <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-lg transition-all group">
+                            <div class="relative h-48 bg-slate-200">
+                                <iframe class="w-full h-full" src="https://www.youtube.com/embed/Kd109KC4xm8" title="Firma Digital" frameborder="0" allowfullscreen></iframe>
+                            </div>
+                            <div class="p-4">
+                                <h4 class="font-bold text-slate-800 text-sm mb-1 line-clamp-1">¿Qué es la Firma Digital?</h4>
+                                <span class="text-xs text-slate-500 bg-emerald-100 text-emerald-700 px-2 py-1 rounded">Firma</span>
+                            </div>
+                        </div>
+                        
+                         <!-- Video 7 -->
+                         <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-lg transition-all group md:col-span-2">
+                            <div class="relative h-48 md:h-64 bg-slate-200">
+                                <iframe class="w-full h-full" src="https://www.youtube.com/embed/Yl0mC80jpAQ" title="Firma Digital vs Electrónica" frameborder="0" allowfullscreen></iframe>
+                            </div>
+                            <div class="p-4">
+                                <h4 class="font-bold text-slate-800 text-sm mb-1">¿Conoces la diferencia entre firma digital y firma electrónica?</h4>
+                                <span class="text-xs text-slate-500 bg-emerald-100 text-emerald-700 px-2 py-1 rounded">Firma</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-8 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="mb-2">&copy; 2026 Unidad Didáctica 7 - Administración y Finanzas</p>
+            <p class="text-xs text-slate-600">Diseñado para fines educativos. Contenido basado en la normativa española vigente.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- Navigation Logic ---
+        function navigateTo(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.section-content').forEach(el => {
+                el.classList.remove('active');
+            });
+            
+            // Show target section
+            const target = document.getElementById(sectionId);
+            if (target) {
+                target.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            // Update Nav Buttons (Desktop)
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white/20', 'text-white');
+                btn.classList.add('text-gray-300');
+                if(btn.getAttribute('onclick').includes(sectionId)) {
+                    btn.classList.add('bg-white/20', 'text-white');
+                    btn.classList.remove('text-gray-300');
+                }
+            });
+
+            // Close mobile menu if open
+            document.getElementById('mobile-menu').classList.add('hidden');
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // --- Interactive Lifecycle Widget Logic ---
+        const lifecycleData = {
+            activo: {
+                title: "Archivo Activo",
+                color: "text-green-700",
+                bg: "bg-green-50",
+                border: "border-green-200",
+                icon: "fa-briefcase",
+                desc: "<strong>Uso Frecuente.</strong> Documentación de obras en curso.",
+                details: [
+                    "<i class='fa-solid fa-file-invoice text-green-500 mr-2'></i> Facturas y presupuestos actuales",
+                    "<i class='fa-solid fa-folder-open text-green-500 mr-2'></i> Ubicación: Escritorio / Archivador a mano",
+                    "<i class='fa-solid fa-clock text-green-500 mr-2'></i> Consulta: Diaria"
+                ]
+            },
+            semiactivo: {
+                title: "Archivo Semiactivo",
+                color: "text-yellow-700",
+                bg: "bg-yellow-50",
+                border: "border-yellow-200",
+                icon: "fa-box",
+                desc: "<strong>Consulta Esporádica.</strong> Obras finalizadas hace +1 año.",
+                details: [
+                    "<i class='fa-solid fa-history text-yellow-600 mr-2'></i> Facturas de obras pasadas",
+                    "<i class='fa-solid fa-archive text-yellow-600 mr-2'></i> Ubicación: Armario oficina / Servidor 'Histórico'",
+                    "<i class='fa-solid fa-gavel text-yellow-600 mr-2'></i> Requisito: Disponible para inspección fiscal"
+                ]
+            },
+            inactivo: {
+                title: "Archivo Inactivo",
+                color: "text-red-700",
+                bg: "bg-red-50",
+                border: "border-red-200",
+                icon: "fa-warehouse",
+                desc: "<strong>Valor Histórico.</strong> Documentos con plazo legal cumplido.",
+                details: [
+                    "<i class='fa-solid fa-landmark text-red-500 mr-2'></i> Planos antiguos, documentos >10 años",
+                    "<i class='fa-solid fa-truck text-red-500 mr-2'></i> Ubicación: Almacén externo",
+                    "<i class='fa-solid fa-shredder text-red-500 mr-2'></i> Acción: Destrucción segura o conservación histórica"
+                ]
+            }
+        };
+
+        function showLifecycle(stage) {
+            // Update Buttons
+            ['activo', 'semiactivo', 'inactivo'].forEach(s => {
+                const btn = document.getElementById(`btn-${s}`);
+                if (s === stage) {
+                    // Active Style
+                    const colors = {
+                        activo: 'bg-green-100 text-green-700 border-green-500',
+                        semiactivo: 'bg-yellow-100 text-yellow-700 border-yellow-500',
+                        inactivo: 'bg-red-100 text-red-700 border-red-500'
+                    };
+                    btn.className = `flex-1 py-2 text-sm font-bold rounded-lg border-2 transition-all ${colors[s]}`;
+                } else {
+                    // Inactive Style
+                    btn.className = `flex-1 py-2 text-sm font-bold rounded-lg bg-slate-100 text-slate-500 border-2 border-transparent hover:bg-slate-200 transition-all`;
+                }
+            });
+
+            // Update Content
+            const data = lifecycleData[stage];
+            const container = document.getElementById('lifecycle-content');
+            
+            // Build HTML
+            let detailsHtml = data.details.map(item => 
+                `<div class="flex items-center p-3 bg-white rounded shadow-sm mb-2 text-sm text-slate-700">${item}</div>`
+            ).join('');
+
+            container.innerHTML = `
+                <div class="animate-fade-in">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 rounded-full ${data.bg} ${data.color} flex items-center justify-center text-xl border ${data.border}">
+                            <i class="fa-solid ${data.icon}"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold ${data.color}">${data.title}</h4>
+                            <p class="text-xs text-slate-500">Ciclo de Vida del Documento</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-700 mb-4 font-medium">${data.desc}</p>
+                    <div class="space-y-2">
+                        ${detailsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Interactive ARCO+ Logic ---
+        const arcoData = {
+            acceso: {
+                title: "Derecho de Acceso",
+                icon: "fa-eye",
+                desc: "El interesado tiene derecho a obtener confirmación sobre si se están tratando sus datos personales.",
+                example: "Juan escribe a la clínica: '¿De dónde habéis sacado mi número?'"
+            },
+            rectificacion: {
+                title: "Derecho de Rectificación",
+                icon: "fa-pen-to-square",
+                desc: "Derecho a que se corrijan los datos personales inexactos sin dilación.",
+                example: "Corregir una dirección postal o un número de teléfono erróneo en una base de datos."
+            },
+            supresion: {
+                title: "Derecho de Supresión (Olvido)",
+                icon: "fa-trash-can",
+                desc: "Derecho a que se borren los datos personales cuando ya no sean necesarios para los fines recogidos.",
+                example: "Juan solicita: 'No quiero que tengáis mis datos, borradlos inmediatamente'."
+            },
+            oposicion: {
+                title: "Derecho de Oposición",
+                icon: "fa-hand",
+                desc: "Derecho a oponerse al tratamiento de sus datos en determinadas circunstancias (ej. publicidad).",
+                example: "Negarse a recibir publicidad de terceras empresas afines."
+            }
+        };
+
+        function showArco(right) {
+            // Update Buttons
+            document.querySelectorAll('.arco-btn').forEach(btn => {
+                // Reset styles
+                btn.className = "arco-btn px-4 py-2 rounded-full text-sm font-bold bg-slate-200 text-slate-600 hover:bg-slate-300 transition-all";
+                // Check if this is the clicked button
+                if(btn.getAttribute('onclick').includes(right)) {
+                    btn.className = "arco-btn px-4 py-2 rounded-full text-sm font-bold bg-purple-600 text-white shadow-md transition-all transform scale-105";
+                }
+            });
+
+            // Update Content
+            const data = arcoData[right];
+            const container = document.getElementById('arco-content');
+            
+            container.innerHTML = `
+                <div class="flex flex-col md:flex-row gap-6 items-center animate-fade-in w-full">
+                    <div class="w-16 h-16 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-3xl flex-shrink-0">
+                        <i class="fa-solid ${data.icon}"></i>
+                    </div>
+                    <div class="flex-grow">
+                        <h4 class="text-xl font-bold text-slate-800 mb-2">${data.title}</h4>
+                        <p class="text-slate-600 mb-4">${data.desc}</p>
+                        <div class="bg-white border-l-4 border-purple-400 p-4 rounded shadow-sm">
+                            <p class="text-sm text-slate-500 font-bold uppercase mb-1">Ejemplo Práctico</p>
+                            <p class="text-slate-800 italic">"${data.example}"</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize default views
+            showLifecycle('activo');
+            showArco('acceso');
+            
+            // Intersection Observer for scroll animations
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('animate-slide-up');
+                        entry.target.style.opacity = 1;
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
